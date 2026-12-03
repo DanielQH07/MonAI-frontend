@@ -23,6 +23,7 @@ export function authHtml(){return `<div class="au" id="auth" hidden>
   <p class="field-error au-form-error" id="login-error" role="alert" hidden></p>
   <button class="primary au-submit" type="submit">Đăng nhập</button>
   <p class="au-switch">Chưa có tài khoản? <a href="#dang-ky">Tạo tài khoản</a></p>
+  <div class="au-demo"><b>Tài khoản dùng thử</b><span>Xem nhanh ứng dụng mà không cần tạo tài khoản.</span><button type="button" class="text-button" id="fill-demo">Dùng tài khoản thử</button></div>
  </form>
 
  <form id="register-form" class="au-form" novalidate hidden aria-labelledby="tab-register">
@@ -49,6 +50,7 @@ export function showAuthTab(register:boolean){$('login-form').hidden=register;$(
 
 export function initAuth(onDone:()=>void){
  document.querySelectorAll<HTMLButtonElement>('.au-eye').forEach(b=>b.onclick=()=>{const i=$<HTMLInputElement>(b.dataset.for!);const show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu');});
+ $('fill-demo').onclick=()=>{$<HTMLInputElement>('login-id').value='demo@kiemtra.vn';$<HTMLInputElement>('login-pw').value='Demo@2026';};
  const submit=async(form:HTMLFormElement,url:string,body:object,formErr:string)=>{const btn=form.querySelector<HTMLButtonElement>('.au-submit')!;const label=btn.textContent;btn.disabled=true;btn.textContent='Đang xử lý…';err(formErr,'');
   try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    if(r.status===404||!(r.headers.get('content-type')||'').includes('application/json')){err(formErr,'Máy chủ đang chạy phiên bản cũ, chưa có chức năng đăng nhập. Hãy tắt và chạy lại npm run dev.');return;}

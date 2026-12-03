@@ -18,13 +18,13 @@ const head = (step: string, title: string) => `<div class="gd-m-head"><span clas
 type Step = { title: string; desc: string; screen: string };
 const steps: Step[] = [
   {
-    title: 'Đăng nhập', desc: 'Đăng nhập hoặc tạo tài khoản để vào ứng dụng.',
+    title: 'Đăng nhập', desc: 'Tạo tài khoản hoặc dùng tài khoản thử để vào ứng dụng.',
     screen: `${head('Đăng nhập', 'Chào mừng trở lại')}
-      <div class="gd-m-field"><small>Email hoặc số điện thoại</small><span>Email của bạn</span></div>
+      <div class="gd-m-field"><small>Email hoặc số điện thoại</small><span>demo@kiemtra.vn</span></div>
       <div class="gd-m-field"><small>Mật khẩu</small><span>••••••••</span></div>
       <span class="gd-m-btn">Đăng nhập</span>
-      <span class="gd-m-text gd-target">Tạo tài khoản</span>
-      ${tip('Nếu chưa có tài khoản, bấm <b>“Tạo tài khoản”</b>.')}`,
+      <span class="gd-m-text gd-target">Dùng tài khoản thử</span>
+      ${tip('Bấm <b>“Dùng tài khoản thử”</b> để điền sẵn tài khoản demo, rồi bấm Đăng nhập.')}`,
   },
   {
     title: 'Nhập người nhận', desc: 'Chọn ngân hàng và số tài khoản bạn định chuyển tiền tới.',

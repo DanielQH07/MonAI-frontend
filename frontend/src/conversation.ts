@@ -1,4 +1,5 @@
 import { clip, createMasker } from '../../shared/money';
+import { reviewTransferDialogue } from '../../shared/transfer-dialogue';
 import type { Result } from '../../shared/engine';
 import { credentialRequest } from '../../shared/evidence';
 
@@ -149,6 +150,7 @@ export function createConversation(host: HTMLElement, invalidate: () => void, tr
         .join('\n').match(/(?:sđt|số điện thoại|hotline)\s*[:：]?\s*(\+?\d[\d .-]{7,14}\d)/iu);
       return match?.[1] ?? '';
     },
+    review(result: Result) { reviewTransferDialogue(result, turns()); },
     async enrich(result: Result): Promise<AiTrace> {
       if (!consent.checked) return { status: 'off' };
       const raw = turns();
@@ -157,14 +159,15 @@ export function createConversation(host: HTMLElement, invalidate: () => void, tr
         return { status: 'invalid', message: 'AI cần 1–40 dòng và ít nhất một dòng của đối phương.' };
       const masked = maskedTurns(raw);
       const sent = masked.map(describe);
-      const key = JSON.stringify([type, masked]);
+      const signals = [...new Set(result.signals.map(s => s.code))];
+      const key = JSON.stringify([type, masked, signals]);
       const cached = saved?.key === key;
       let finding = cached ? saved!.result : undefined;
       if (!finding) {
         try {
           const response = await fetch('/api/conversation', {
             method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(25000),
-            body:JSON.stringify({kind:type, turns:masked, summary:'', signals:[...new Set(result.signals.map(s => s.code))]}),
+            body:JSON.stringify({kind:type, turns:masked, summary:'', signals}),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok || data.mode !== 'model') return { status: 'fallback', reason: data.reason || 'HTTP' + response.status, sent };

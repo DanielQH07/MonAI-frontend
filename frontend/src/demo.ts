@@ -14,8 +14,8 @@ export interface DemoCase {
 export const demoCases: DemoCase[] = [
   { scenario: 1, title: 'Người bán đổi tài khoản phút chót', image: 'doi-stk.png', level: 'verify',
     story: 'Bạn mua bộ bàn ăn. Người bán gửi tin nhắn kèm số tài khoản mới, khác số bạn đang nhập.',
-    expect: 'AI đọc ảnh chat, code so số tài khoản trong ảnh với lệnh chuyển và báo lệch.' },
-  { scenario: 7, title: 'Mã QR bị tráo khi thanh toán', image: 'qr-bi-trao.png', level: 'pause',
+    expect: 'Khi dịch vụ đọc ảnh được cấu hình, ứng dụng đối chiếu số tài khoản trong ảnh với lệnh chuyển và chỉ ra chỗ lệch.' },
+  { scenario: 7, title: 'Mã QR bị tráo khi thanh toán', image: 'qr-bi-trao.png', level: 'verify',
     story: 'Cửa hàng gửi mã QR qua tin nhắn. Mã QR trỏ tới một tài khoản khác cửa hàng.',
     expect: 'Mã QR được đọc ngay trên máy, không gửi ảnh đi. Web báo QR khác tài khoản đang nhập.' },
   { scenario: 0, title: 'Đặt cọc giữ phòng bị thúc ép', level: 'pause',
@@ -58,7 +58,7 @@ export function demoHtml() {
  <p class="dm-kicker">Dành cho giám khảo</p>
  <h1>Thử web qua các câu chuyện dựng sẵn</h1>
  <p>Mỗi case nạp sẵn người nhận, số tiền, tin nhắn hoặc ảnh vào trang kiểm tra. Bạn chỉ cần bấm <b>Kiểm tra</b>. Có thể tải ảnh mẫu về để tự tải lên như người dùng thật.</p>
- <div class="dm-login"><span>Đăng nhập bằng tài khoản của bạn để chạy tình huống mẫu.</span></div>
+ <div class="dm-login"><span>Không cần nhập tài khoản: bấm “Chạy case này” là web tự vào bằng tài khoản dùng thử.</span></div>
 </section>
 <section class="dm-cases" aria-label="Các case demo">
 ${demoCases.map((c, i) => `<article class="dm-card">

@@ -1,7 +1,7 @@
 // Kiểm tra biên lai chuyển khoản: có khớp với người nhận bạn đã nhập không, và có điểm nào vô lý không.
 // Chạy trên trình duyệt bằng quy tắc cố định. Không tra kho giao dịch, không gửi biên lai đi đâu thêm.
 // Kiểm tra này KHÔNG xác nhận được tiền đã chuyển thật; chỉ ngân hàng (app của người nhận) mới biết.
-import { banks } from './banks';
+import { banks } from './engine';
 
 export interface ReceiptFields {
   code: string | null; amounts: number[]; accounts: string[]; maskedTails: string[]; names: string[]; banks: string[];
@@ -16,7 +16,7 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 const money = (n: number) => n.toLocaleString('vi-VN') + ' đ';
 // Chữ in hoa thường gặp trên biên lai nhưng không phải tên người.
 const STOP = new Set('CHUYEN TIEN THANH CONG GIAO DICH NGAN HANG TAI KHOAN SO NOI DUNG PHI MA THOI GIAN NGUOI NHAN GUI TMCP BANK VND DONG THE HOA DON BIEN LAI MIEN QUAN DOI NGOAI THUONG VIET NAM KY A CHAU CK FT STK THONG TIN TRANG THAI THANH TOAN SUCCESS TRANSFER QR NAPAS'.split(' '));
-const bankKeys = () => banks.map(b => ({ code: b.code, keys: [b.code, b.name].map(x => fold(x).toLowerCase().replace(/[^a-z0-9]/g, '')).filter(k => k.length >= 3) }));
+const BANK_KEYS = banks.map(b => ({ code: b.code, keys: [b.code, b.name].map(x => fold(x).toLowerCase().replace(/[^a-z0-9]/g, '')).filter(k => k.length >= 3) }));
 
 /** Lấy các trường trên biên lai từ chữ AI đã đọc. Trường nào không thấy thì để trống, không đoán. */
 export function parseReceipt(text: string): ReceiptFields {
@@ -33,7 +33,7 @@ export function parseReceipt(text: string): ReceiptFields {
     return words.length >= 2 && words.length <= 6 && words.length === all.length && !words.every(w => STOP.has(w)) ? [words.join(' ')] : [];
   }))];
   const flat = fold(t).toLowerCase(), spaced = ' ' + flat.replace(/[^a-z0-9]+/g, ' ') + ' ';
-  const foundBanks = bankKeys().filter(b => b.keys.some(k => k.length >= 5 ? flat.replace(/[^a-z0-9]/g, '').includes(k) : spaced.includes(' ' + k + ' '))).map(b => b.code);
+  const foundBanks = BANK_KEYS.filter(b => b.keys.some(k => k.length >= 5 ? flat.replace(/[^a-z0-9]/g, '').includes(k) : spaced.includes(' ' + k + ' '))).map(b => b.code);
   const d = t.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/), hm = t.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b/);
   return { code, amounts, accounts, maskedTails, names, banks: [...new Set(foundBanks)],
     date: d ? { d: Number(d[1]), m: Number(d[2]), y: Number(d[3]) } : null, time: hm ? { h: Number(hm[1]), min: Number(hm[2]) } : null };

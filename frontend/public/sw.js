@@ -1,6 +1,6 @@
 // Service worker: chỉ lưu giao diện (HTML, JS, CSS, phông, ảnh mẫu) để mở nhanh và báo rõ khi mất mạng.
 // KHÔNG BAO GIỜ lưu /api/*: kết quả kiểm tra, phiên đăng nhập và nội dung người dùng luôn lấy trực tiếp từ máy chủ.
-const VERSION = 'v4';
+const VERSION = 'v2';
 const CACHE = `kiem-tra-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 const OFFLINE = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#C71575"><title>Không có kết nối mạng</title>

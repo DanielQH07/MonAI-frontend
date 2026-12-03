@@ -246,6 +246,9 @@ body.view-auth .au{display:flex!important}
 .au-submit{width:100%;min-height:52px;margin-top:20px;font-size:16px}
 .au-form-error{margin-top:14px!important}
 .au-switch{text-align:center;margin:14px 0 0;font-size:15px;color:var(--muted)}
+.au-demo{margin-top:20px;padding:12px 14px;background:#fbf4f8;border-radius:8px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.au-demo code{font-family:var(--font-mono);font-size:14.5px}
+.au-demo .text-button{align-self:flex-start;min-height:40px}
 .au-foot{margin:18px 0 0;font-size:14.5px;color:var(--muted);text-align:center}
 @media (max-width:720px),(hover:none) and (pointer:coarse){.au{padding:0;align-items:stretch;background:#fff}.au-card{max-width:none;border-radius:0;box-shadow:none;padding:24px 20px}body.view-auth .bg-scene{display:none!important}}
 
@@ -487,7 +490,7 @@ fieldset.checks .check-group:first-of-type{margin-top:6px}
  .au-brand{margin-bottom:14px}.au-brand .app-icon{width:36px;height:36px}.au-brand b{font-size:15px}
  .au-tabs{margin-bottom:14px;padding:3px}.au-tabs a{min-height:38px;font-size:14px}
  .au-form h1{font-size:20px}.au-sub{font-size:14.5px;margin:4px 0 12px}
- .au-foot{font-size:13.5px}
+ .au-demo{font-size:14px;padding:10px 12px}.au-foot{font-size:13.5px}
  .au-agree{font-size:14.5px!important}
 }
 @media (max-width:720px),(hover:none) and (pointer:coarse){
