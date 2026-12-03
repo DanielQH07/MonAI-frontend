@@ -20,7 +20,8 @@ import {guideHtml,initGuide,openGuide} from './guide';
 import {legalShell,renderLegal} from './legal';
 import {authHtml,initAuth,showAuthTab,loadMe,getMe,setMe,logout} from './auth';
 import jsQR from 'jsqr';
-import {banks,compareTransfer,draftReviewCase,SAFE_CODES,type RecipientStatus,type Result,type Transfer} from '../../shared/engine';
+import {banks,loadBanks,type Bank} from '../../shared/banks';
+import {compareTransfer,draftReviewCase,SAFE_CODES,type RecipientStatus,type Result,type Transfer} from '../../shared/engine';
 import {emptySession,interventionText,type SenderFeatures} from '../../shared/pause';
 import {situationGroups,situations,checkSocialLink,socialChecklist,type SocialHit,purposeGroups,channelGroups,interpretByRules,type Interpretation,purposes,channels,emptyAnswers,extractDomains,parseVietQR,nextSteps,type Answers,type Context,type DomainHit,type LinkCheck,checkDomain,linkCheckSignals,type PhoneHit,type QrInfo,type ChatName} from '../../shared/context';
 const shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>';
@@ -121,12 +122,14 @@ let imageError='';let asked=false;let tx:{id:string;time:string;transfer:Transfe
 const transfer=():Transfer=>({bank:input('bank').value,account:input('account').value.trim(),amount:amountValue()});
 const foldText=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1');
 const bankValue=input('bank');const bankSearch=input('bank-search');const bankList=$('bank-options');
-const allBanks=[...banks,{bin:'',code:'Ngân hàng khác',name:'Không có trong danh sách'}];
-let bankShown:typeof allBanks=[];let bankActive=0;
-const bankLabel=(code:string)=>{const b=allBanks.find(b=>b.code===code);return b?(b.bin?b.code+' · '+b.name:b.code):'';};
-function bankFilter(q:string){const k=foldText(q);if(!k)return allBanks;const rank=(b:typeof allBanks[0])=>{const c=foldText(b.code);return c===k?0:c.startsWith(k)?1:c.includes(k)?2:foldText(b.name).startsWith(k)?3:foldText(b.code+' '+b.name+' '+b.bin).includes(k)?4:9;};return [...banks.map(b=>({b,r:rank(b)})).filter(x=>x.r<9).sort((x,y)=>x.r-y.r).map(x=>x.b),allBanks.at(-1)!];}
+const otherBank={bin:'',code:'Ngân hàng khác',name:'Không có trong danh sách'};
+let bankShown:Bank[]=[];let bankActive=0;
+const bankLabel=(code:string)=>{const b=code===otherBank.code?otherBank:banks.find(b=>b.code===code);return b?(b.bin?b.code+' · '+b.name:b.code):'';};
+function bankFilter(q:string){const k=foldText(q);if(!k)return [...banks,otherBank];const rank=(b:Bank)=>{const c=foldText(b.code);return c===k?0:c.startsWith(k)?1:c.includes(k)?2:foldText(b.name).startsWith(k)?3:foldText(b.code+' '+b.name+' '+b.bin).includes(k)?4:9;};return [...banks.map(b=>({b,r:rank(b)})).filter(x=>x.r<9).sort((x,y)=>x.r-y.r).map(x=>x.b),otherBank];}
 function bankPaint(){bankList.innerHTML=bankShown.map((b,i)=>`<li role="option" id="bank-opt-${i}" data-code="${escape(b.code)}" aria-selected="${b.code===bankValue.value}" class="${i===bankActive?'active':''}"><b>${escape(b.code)}</b><span>${escape(b.name)}</span></li>`).join('');bankSearch.setAttribute('aria-activedescendant',bankShown.length?'bank-opt-'+bankActive:'');bankList.querySelector('.active')?.scrollIntoView({block:'nearest'});$('bank-count').textContent=bankList.hidden?'':`${bankShown.length-1} ngân hàng và ví khớp · Nguồn: VietQR (NAPAS)`;}
-function bankOpen(q=''){bankShown=bankFilter(q);const i=bankShown.findIndex(b=>b.code===bankValue.value);bankActive=q?0:Math.max(0,i);bankList.hidden=false;bankSearch.setAttribute('aria-expanded','true');$('bank-combo').classList.add('open');bankPaint();}
+async function ensureBanks(){try{await loadBanks();return true;}catch{toast('Chưa tải được danh mục ngân hàng. Vui lòng thử lại.');return false;}}
+void loadBanks().catch(()=>{});
+function bankOpen(q=''){if(!banks.length){void ensureBanks().then(ok=>{if(ok&&document.activeElement===bankSearch)bankOpen(bankSearch.value);});return;}bankShown=bankFilter(q);const i=bankShown.findIndex(b=>b.code===bankValue.value);bankActive=q?0:Math.max(0,i);bankList.hidden=false;bankSearch.setAttribute('aria-expanded','true');$('bank-combo').classList.add('open');bankPaint();}
 function bankClose(){bankList.hidden=true;bankSearch.setAttribute('aria-expanded','false');$('bank-combo').classList.remove('open');bankSearch.value=bankLabel(bankValue.value);$('bank-count').textContent='';}
 function setBank(code:string){const changed=bankValue.value!==code;bankValue.value=code;if(code)fieldError('bank-error',bankSearch,'');bankClose();if(changed)invalidate();}
 let resolved:{purpose?:Interpretation;channel?:Interpretation;situation?:Interpretation}={};
@@ -233,7 +236,7 @@ function loadScenario(){if(busy)return;const value=$<HTMLSelectElement>('scenari
 type Scenario=typeof scenarios[number];
 function setContext(s:Scenario){const a:Answers={...emptyAnswers,...('answers' in s?s.answers as Partial<Answers>:{})};$<HTMLSelectElement>('purpose').value=a.purpose;$<HTMLSelectElement>('channel').value=a.channel;for(const [k] of situations)if(k!=='other')input('q-'+k.toLowerCase()).checked=!!(a as unknown as Record<string,boolean>)[k];input('q-other').checked=false;$('situation-other-box').hidden=true;input('phone').value='phone' in s?s.phone as string:'';if('link' in s&&s.link&&!content.value.includes(s.link as string))content.value+='\n'+s.link;}
 async function loadSampleImage(url:string,name:string){try{const blob=await (await fetch(url)).blob();await readImages([new File([blob],name,{type:blob.type})]);}catch{toast('Không tải được ảnh mẫu.');}}
-$('load-scenario').onclick=loadScenario;$('scenario').onchange=loadScenario;
+$('load-scenario').onclick=async()=>{if(await ensureBanks())loadScenario();};$('scenario').onchange=loadScenario;
 /** Ảnh đã chọn dạng lưới, mỗi ảnh có nút x ở góc trên bên phải để bỏ riêng ảnh đó. */
 function renderPreview(){const box=$('preview');box.innerHTML='';images.forEach((image,i)=>{const cell=document.createElement('div');cell.className='thumb';const img=document.createElement('img');img.src=image.url;img.alt='Ảnh '+(i+1)+' đã chọn';const x=document.createElement('button');x.type='button';x.className='thumb-x';x.setAttribute('aria-label','Xóa ảnh '+(i+1));x.textContent='×';x.onclick=()=>removeOneImage(i);cell.append(img,x);box.append(cell);});}
 function removeOneImage(i:number){if(busy)return;const [gone]=images.splice(i,1);if(gone)URL.revokeObjectURL(gone.url);
@@ -249,7 +252,7 @@ function removeImage(){imageError='';$('edit-check').innerHTML='';$('receipt-che
 $('remove-image').onclick=()=>{if(busy)return;removeImage();content.value='';confidence=100;source='Từ văn bản bạn nhập';$('content-source').textContent='Có thể sửa nội dung trước khi kiểm tra';invalidate();};
 function setBusy(value:boolean){busy=value;document.querySelectorAll<HTMLButtonElement|HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('button,input,select,textarea').forEach(el=>el.disabled=value);$('analyze').innerHTML=value?'Đang xử lý…':svg('search')+' Kiểm tra';}
 const MAX_IMAGES=20;
-async function readImages(files:File[],reread=false){if(busy)return;
+async function readImages(files:File[],reread=false){if(busy||!await ensureBanks()||busy)return;
  const valid=files.filter(f=>['image/png','image/jpeg','image/webp'].includes(f.type)&&f.size<=10*1024*1024);
  if(valid.length<files.length)toast('Đã bỏ qua ảnh sai định dạng hoặc vượt 10 MB.');
  if(!reread&&images.length+valid.length>MAX_IMAGES){toast(`Chỉ nhận tối đa ${MAX_IMAGES} ảnh. Bấm “Gỡ ảnh” để chọn lại.`);return;}
@@ -311,7 +314,7 @@ function renderQr(){if(!qr){$('qr-result').innerHTML='';return;}const t=transfer
  $('qr-fill')?.addEventListener('click',()=>{if(!qr)return;session.qrFromImage=true;if(banks.some(b=>b.code===qr!.bankCode))setBank(qr.bankCode);input('account').value=qr.account;if(qr.amount)setAmount(qr.amount);invalidate();renderQr();toast('Đã điền từ mã QR. Hãy chắc chắn đây đúng là tài khoản người bán cung cấp.');});}
 $('sample-qr').onclick=()=>{if(busy)return;void loadSampleImage('/mau/qr-khop.png','qr-mau.png');};
 input('image').onchange=()=>{const files=Array.from(input('image').files??[]);input('image').value='';void readImages(files);};$('rerun').onclick=()=>{if(images.length)void readImages([],true);};
-$('sample-image').onclick=async()=>{const i=Number($<HTMLSelectElement>('scenario').value||0);$<HTMLSelectElement>('scenario').value=String(i);loadScenario();const s=scenarios[i];content.value='';invalidate();const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=650;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1100,650);ctx.fillStyle='#241921';ctx.font='bold 34px Arial';ctx.fillText('YÊU CẦU THANH TOÁN · DỮ LIỆU MẪU',50,65);ctx.font='30px Arial';let y=140;for(const line of s.text.split('\n')){const words=line.split(' ');let row='';for(const word of words){if(ctx.measureText(row+word).width>990){ctx.fillText(row,50,y);y+=48;row='';}row+=word+' ';}ctx.fillText(row,50,y);y+=52;}if(i===4){ctx.filter='blur(5px)';ctx.drawImage(canvas,0,0);ctx.filter='none';}canvas.toBlob(blob=>{if(blob)void readImages([new File([blob],'tinh-huong-mau.png',{type:'image/png'})]);},'image/png');};
+$('sample-image').onclick=async()=>{if(!await ensureBanks())return;const i=Number($<HTMLSelectElement>('scenario').value||0);$<HTMLSelectElement>('scenario').value=String(i);loadScenario();const s=scenarios[i];content.value='';invalidate();const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=650;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1100,650);ctx.fillStyle='#241921';ctx.font='bold 34px Arial';ctx.fillText('YÊU CẦU THANH TOÁN · DỮ LIỆU MẪU',50,65);ctx.font='30px Arial';let y=140;for(const line of s.text.split('\n')){const words=line.split(' ');let row='';for(const word of words){if(ctx.measureText(row+word).width>990){ctx.fillText(row,50,y);y+=48;row='';}row+=word+' ';}ctx.fillText(row,50,y);y+=52;}if(i===4){ctx.filter='blur(5px)';ctx.drawImage(canvas,0,0);ctx.filter='none';}canvas.toBlob(blob=>{if(blob)void readImages([new File([blob],'tinh-huong-mau.png',{type:'image/png'})]);},'image/png');};
 const labels={unknown:'Chưa đủ thông tin',low:'Chưa thấy dấu hiệu rõ',review:'Cần xác minh thêm',danger:'Có dấu hiệu lừa đảo'};
 function renderResult(result:Result,mode:string,question=false,trace='',missing:MissingFact[]=[]){
  const t=transfer();const lv=result.intervention;const txt=interventionText[lv];const bad=result.signals.filter(s=>!SAFE_CODES.includes(s.code));const good=result.signals.filter(s=>SAFE_CODES.includes(s.code));
@@ -435,7 +438,7 @@ function setupSpeech(lv:string){stopSpeaking();const verdict=document.querySelec
  show(false);
  // Tự đọc khi có cảnh báo; danh sách giọng có thể nạp chậm nên thử lại một lần.
  if(lv==='verify'||lv==='pause'){if(canSpeakVietnamese())play();else setTimeout(()=>{if(canSpeakVietnamese()&&document.body.contains(btn))play();},600);}}
-async function analyze(){stopSpeaking();if(busy)return;tx=null;$('review').innerHTML='';const token=++version;setBusy(true);$('result').innerHTML='<div class="waiting">'+svg('search')+'<h3>Đang đối chiếu</h3><p>'+(conversation.consented()?'Đối chiếu tài khoản, rồi AI đọc nội dung. Có thể mất đến 20 giây.':'Đối chiếu tài khoản và số tiền.')+'</p></div>';
+async function analyze(){stopSpeaking();if(busy||!await ensureBanks()||busy)return;tx=null;$('review').innerHTML='';const token=++version;setBusy(true);$('result').innerHTML='<div class="waiting">'+svg('search')+'<h3>Đang đối chiếu</h3><p>'+(conversation.consented()?'Đối chiếu tài khoản, rồi AI đọc nội dung. Có thể mất đến 20 giây.':'Đối chiếu tài khoản và số tiền.')+'</p></div>';
  const confirmed = conversation.confirmedText();
  const evidenceText = [confirmed ?? content.value,input('evidence-url').value.trim()].filter(Boolean).join('\n');
  recipient=null;sender=null;trustedNow=false;pinNow=null;phoneHit=null;socialHit=null;domainHits=[];linkChecks=[];const t=transfer();{const k=t.bank+':'+t.account;attemptCount.set(k,(attemptCount.get(k)||0)+1);session.attempts=attemptCount.get(k)!;}const phone=input('phone').value.trim()||conversation.phone();const domains=extractDomains(evidenceText).map(d=>d.replace(/#apk$/,'')).filter(d=>/^[a-z0-9.-]{3,100}$/.test(d)).slice(0,10);
@@ -594,7 +597,7 @@ input('account').addEventListener('paste',()=>{session.pastedAccount=true;});
 for(const id of ['account','amount','bank'])input(id).addEventListener('input',()=>{if(images.length)renderReceipts();});input('bank').addEventListener('change',()=>{if(images.length)renderReceipts();});
 input('amount').addEventListener('change',()=>{const v=input('amount').value;if(lastAmount&&v!==lastAmount)session.amountEdits++;lastAmount=v;});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||document.body.dataset.view!=='app'||!input('account').value)return;const now=Date.now();switchTimes.push(now);session.appSwitches=switchTimes.filter(x=>now-x<5*60000).length;});
-input('qr-image').onchange=async()=>{const f=input('qr-image').files?.[0];if(!f)return;const found=await decodeQr(f);input('qr-image').value='';
+input('qr-image').onchange=async()=>{const f=input('qr-image').files?.[0];if(!f)return;input('qr-image').value='';if(!await ensureBanks())return;const found=await decodeQr(f);
  if(!found){$('qr-scan-note').textContent='Không tìm thấy mã VietQR trong ảnh. Hãy chọn ảnh rõ hơn hoặc nhập tay.';return;}
  qr=found;session.qrFromImage=true;if(banks.some(b=>b.code===found.bankCode))setBank(found.bankCode);input('account').value=found.account;if(found.amount){setAmount(found.amount);lastAmount=String(found.amount);}
  fieldError('account-error',input('account'),'');renderQr();invalidate();$('qr-scan-note').textContent=`Đã đọc mã QR: ${found.bankCode} · ${found.account}${found.amount?' · '+money(found.amount):''}. Kiểm tra tên người nhận ở bước tiếp theo.`;};
@@ -645,11 +648,12 @@ function openReport(){const t=transfer();const phone=input('phone').value.trim()
 // PWA: đăng ký service worker ở bản build (không dùng khi chạy dev để không giữ mã cũ khi đang sửa). Xem public/sw.js.
 if(import.meta.env.PROD&&'serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
 // ---- Demo cho giám khảo (#demo): nạp case dựng sẵn vào trang kiểm tra, hiện dải "Case demo". Không ảnh hưởng luồng chính.
-function runDemoCase(i:number){const c=demoCases[i];if(!c)return;
+async function runDemoCase(i:number){const c=demoCases[i];if(!c)return;
  if(!getMe()){location.hash='#dang-nhap';toast('Đăng nhập để chạy tình huống mẫu.');return;}
+ if(!await ensureBanks())return;
  location.hash='#kiem-tra';
  requestAnimationFrame(()=>{$<HTMLSelectElement>('scenario').value=String(c.scenario);loadScenario();$('demo-banner-title').textContent=`${i+1}. ${c.title}`;$('demo-banner').hidden=false;});}
-document.querySelectorAll<HTMLButtonElement>('.dm-run').forEach(b=>b.onclick=()=>runDemoCase(Number(b.dataset.case)));
+document.querySelectorAll<HTMLButtonElement>('.dm-run').forEach(b=>b.onclick=()=>void runDemoCase(Number(b.dataset.case)));
 document.querySelectorAll<HTMLButtonElement>('.dm-copy').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy!);toast('Đã sao chép '+b.dataset.copy);}catch{toast('Chưa sao chép được, hãy chọn và sao chép thủ công.');}});
 $('demo-exit').onclick=()=>{$('demo-banner').hidden=true;$('clear').click();location.hash='#demo';};
 $('clear').addEventListener('click',()=>{$('demo-banner').hidden=true;});

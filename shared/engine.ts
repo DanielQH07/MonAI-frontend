@@ -1,10 +1,7 @@
 import { findAmounts } from './money';
 import { accountsIn, amountsIn, payableAmount, missingFacts, credentialRequest, type MissingFact } from './evidence';
-import bankData from '../data/banks.json';
 import {contextSignals,type Context} from './context';
 import {behaviorSignals,decide,SAFE_CODES as PAUSE_SAFE,type Intervention} from './pause';
-export interface Bank {bin:string;code:string;name:string}
-export const banks:Bank[]=bankData.banks;
 /**
  * Trạng thái của tài khoản nhận, như hệ thống cảnh báo SIMO trả về: chỉ cho biết có trong danh sách cảnh báo hay không.
  * Không chứa dòng tiền, số giao dịch hay đối tác của người nhận (thông tin khách hàng được bảo mật).

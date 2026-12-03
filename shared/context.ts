@@ -1,7 +1,7 @@
 // Tín hiệu từ bối cảnh giao dịch: câu hỏi nhanh, số điện thoại, đường link, mã QR.
 // Module thuần (không gọi mạng, không đọc kho dữ liệu) để chạy được cả ở trình duyệt và trong test.
 import type {Signal,Transfer} from './engine';
-import {banks} from './engine';
+import { banks } from './banks';
 import type {SenderFeatures,SessionContext} from './pause';
 
 export type Purpose=''|'shopping'|'secondhand'|'deposit'|'ticket'|'bill'|'utility'|'rent'|'salary'|'family'|'medical'|'online_friend'|'invest'|'loan'|'unlock'|'task'|'job_fee'|'reward'|'parcel'|'authority'|'mistaken'|'charity'|'other';

@@ -1,6 +1,6 @@
 # MonAI · Kiểm tra chuyển tiền
 
-Frontend tách từ nhánh `dev/version9` của MonAI, commit `61f2f84`. Giao diện gọi `/api/*` trên cùng tên miền. Vercel chuyển tiếp các yêu cầu này tới backend Azure theo `vercel.json`.
+Frontend tách từ nhánh `dev/version9` của MonAI, commit `61f2f84`. Giao diện gọi `/api/*` trên cùng tên miền. Vercel chuyển tiếp các yêu cầu này tới backend Azure theo `vercel.json`. Danh mục ngân hàng được tải từ `GET /api/banks` khi mở web.
 
 ## Chạy trên máy
 

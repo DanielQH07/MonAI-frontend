@@ -7,14 +7,14 @@
  * - missingFacts: trường quyết định có xuất hiện nhưng không đọc được đủ (bị cắt, lóa, "??").
  * - credentialRequest: câu đối phương trực tiếp đòi OTP/mật khẩu, có loại trừ câu phủ định ("Không gửi mã").
  */
-import bankData from '../data/banks.json';
+import { banks } from './banks';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, 'd');
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Mã ngân hàng viết hoa, đứng riêng (ACB, VCB, MBBank...). So khớp phân biệt hoa thường để tránh trùng chữ thường.
-const BANK_CODES = (bankData.banks as { code: string }[]).map(b => b.code).filter(c => /^[A-Za-z][A-Za-z0-9]{1,14}$/.test(c));
-const BANK = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${BANK_CODES.map(escapeRe).join('|')})(?![\p{L}\p{N}])`, 'gu');
+const bankCodes = () => banks.map(b => b.code).filter(c => /^[A-Za-z][A-Za-z0-9]{1,14}$/.test(c));
+const bankPattern = () => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${bankCodes().map(escapeRe).join('|')})(?![\p{L}\p{N}])`, 'gu');
 const ACCOUNT_LABEL = /(?:stk|so tai khoan|tai khoan|tk)\s*[:\-]?\s*$/;
 // Một dãy chữ số tài khoản, có thể lẫn khoảng trắng hoặc dấu chấm, có thể có "?" ở các vị trí không đọc được.
 const ACCOUNT_RUN = /^\s*[:\-]?\s*(\d[\d .?-]{3,24}[\d?])/u;
@@ -39,7 +39,7 @@ export function accountsIn(text: string): AccountMention[] {
     const unreadable = (digits.match(/\?/g)?.length ?? 0) || (marked ? 1 : 0);
     if (!found.some(f => f.index === start)) found.push({ digits, unreadable, index: start });
   };
-  for (const m of src.matchAll(BANK)) push(m.index! + m[0].length);
+  if (banks.length) for (const m of src.matchAll(bankPattern())) push(m.index! + m[0].length);
   const folded = fold(src);
   for (const m of folded.matchAll(/(?:stk|so tai khoan|tai khoan|tk)\s*[:\-]?\s*/g)) if (ACCOUNT_LABEL.test(folded.slice(0, m.index! + m[0].length))) push(m.index! + m[0].length);
   return found.sort((a, b) => a.index - b.index);
