@@ -20,8 +20,3 @@ Mở [trang demo](http://localhost:3000/#demo). Vite mặc định dùng cùng b
 Import repo `DanielQH07/MonAI-frontend`, chọn nhánh `main` và giữ Root Directory ở gốc repo. Cấu hình có sẵn trong `vercel.json` dùng lệnh `npm run build`, xuất ra `frontend/dist` và chuyển tiếp `/api/*`. Các khóa API được cấu hình ở backend Azure.
 
 Sau khi deploy, mở địa chỉ HTTPS của dự án với `/#demo` để chọn một ca mẫu.
-
-## Tài khoản dùng thử
-
-- Email `demo@kiemtra.vn`
-- Mật khẩu `Demo@2026`

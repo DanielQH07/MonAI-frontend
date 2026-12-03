@@ -645,11 +645,11 @@ function openReport(){const t=transfer();const phone=input('phone').value.trim()
 // PWA: đăng ký service worker ở bản build (không dùng khi chạy dev để không giữ mã cũ khi đang sửa). Xem public/sw.js.
 if(import.meta.env.PROD&&'serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
 // ---- Demo cho giám khảo (#demo): nạp case dựng sẵn vào trang kiểm tra, hiện dải "Case demo". Không ảnh hưởng luồng chính.
-async function runDemoCase(i:number){const c=demoCases[i];if(!c)return;
- if(!getMe()){try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:'demo@kiemtra.vn',password:'Demo@2026'})});const d=await r.json();if(!r.ok)throw Error(d.error);setMe(d.user);}catch(e){toast(e instanceof Error&&e.message?e.message:'Chưa đăng nhập được tài khoản dùng thử.');return;}}
+function runDemoCase(i:number){const c=demoCases[i];if(!c)return;
+ if(!getMe()){location.hash='#dang-nhap';toast('Đăng nhập để chạy tình huống mẫu.');return;}
  location.hash='#kiem-tra';
  requestAnimationFrame(()=>{$<HTMLSelectElement>('scenario').value=String(c.scenario);loadScenario();$('demo-banner-title').textContent=`${i+1}. ${c.title}`;$('demo-banner').hidden=false;});}
-document.querySelectorAll<HTMLButtonElement>('.dm-run').forEach(b=>b.onclick=()=>void runDemoCase(Number(b.dataset.case)));
+document.querySelectorAll<HTMLButtonElement>('.dm-run').forEach(b=>b.onclick=()=>runDemoCase(Number(b.dataset.case)));
 document.querySelectorAll<HTMLButtonElement>('.dm-copy').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy!);toast('Đã sao chép '+b.dataset.copy);}catch{toast('Chưa sao chép được, hãy chọn và sao chép thủ công.');}});
 $('demo-exit').onclick=()=>{$('demo-banner').hidden=true;$('clear').click();location.hash='#demo';};
 $('clear').addEventListener('click',()=>{$('demo-banner').hidden=true;});

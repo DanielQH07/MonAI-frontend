@@ -58,7 +58,7 @@ export function demoHtml() {
  <p class="dm-kicker">Dành cho giám khảo</p>
  <h1>Thử web qua các câu chuyện dựng sẵn</h1>
  <p>Mỗi case nạp sẵn người nhận, số tiền, tin nhắn hoặc ảnh vào trang kiểm tra. Bạn chỉ cần bấm <b>Kiểm tra</b>. Có thể tải ảnh mẫu về để tự tải lên như người dùng thật.</p>
- <div class="dm-login"><span>Không cần nhập tài khoản: bấm “Chạy case này” là web tự vào bằng tài khoản dùng thử.</span></div>
+ <div class="dm-login"><span>Đăng nhập bằng tài khoản của bạn để chạy tình huống mẫu.</span></div>
 </section>
 <section class="dm-cases" aria-label="Các case demo">
 ${demoCases.map((c, i) => `<article class="dm-card">
